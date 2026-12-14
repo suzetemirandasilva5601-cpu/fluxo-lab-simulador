@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Fluxo Lab · Simulador de pagamentos</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#242238;--muted:#646276;--line:#e3e2ea;--accent:#5a38c9;--soft:#f1edff}
+body{margin:0;background:#f6f6fa;color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(1060px,92%);margin:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header .wrap{height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.7px;font-weight:750}
+.brand svg{background:var(--accent);border-radius:11px;padding:7px}
+.badge,.tag{display:inline-flex;align-items:center;gap:8px;border-radius:30px;font-weight:650;font-size:12px;padding:6px 12px}
+.badge{background:#e4f6ef;color:#20664e}
+.badge:before{content:"";width:7px;height:7px;background:#298765;border-radius:50%}
+.intro{padding:34px 0 24px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;letter-spacing:-1.3px}
+.intro p{margin-top:8px;color:var(--muted)}
+h2{font-size:18px;letter-spacing:-.4px}
+.grid{display:grid;grid-template-columns:minmax(308px, .85fr) minmax(0,1.45fr);gap:20px}
+.box{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 10px #22243f04;padding:24px}
+.label{font-size:13px;color:var(--muted);font-weight:600;margin:20px 0 8px}
+button{border:1px solid var(--line);background:white;color:inherit;cursor:pointer;font:inherit;font-weight:600;font-size:14px;border-radius:11px;padding:12px;line-height:1.4}
+button:focus-visible{outline:3px solid #dd8b1b;outline-offset:2px}
+button:hover{background:#f6f4ff}
+button:disabled{cursor:default;opacity:.6}
+.tabs{display:flex;background:#f1f1f6;border-radius:12px;padding:4px;gap:4px}
+.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:none;border:0;color:var(--muted);padding:10px 4px}
+.tabs button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #22213a14;color:var(--accent)}
+.options{display:grid;gap:8px}
+.options button{text-align:left;display:flex;align-items:center;gap:10px}
+.options button:before{content:"";width:14px;height:14px;box-shadow:0 0 0 1px #aaa7bc;border-radius:50%;background:white;flex-shrink:0}
+.options button[aria-pressed=true]{border-color:#987eed;color:#5030b7;background:#f6f4ff}
+.options button[aria-pressed=true]:before{box-shadow:0 0 0 1px var(--accent),inset 0 0 0 3px white;background:var(--accent)}
+.primary{background:var(--accent);color:white;border-color:transparent;width:100%;margin-top:22px;display:flex;align-items:center;justify-content:center;gap:9px}
+.primary:hover{background:#4726b1}
+.stage{background:#24203d;color:white;display:flex;flex-direction:column;position:relative;isolation:isolate;overflow:hidden;border-color:transparent}
+.stage:before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#b3a8ff2e 1px,transparent 1.2px) center/20px 20px;mask-image:linear-gradient(transparent,#000 40%,transparent 96%);z-index:-1}
+.stage .tag{background:#ffffff14;color:#ded8ff;letter-spacing:1.1px;font-size:11px}
+.mono{font:13px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums}
+.stage .mono{color:#c6bee5}
+.screen{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0 20px}
+.screen h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.7px;margin:16px 0 4px}
+.screen p{color:#d3cfea;max-width:390px;font-size:14px}
+.symbol{width:86px;height:86px;display:grid;place-items:center;border-radius:50%;background:#43376a;color:#d7cbff;box-shadow:0 0 0 9px #b69bff0d,0 0 0 18px #b69bff08}
+.symbol[data-tone=ok]{color:#8bf1ca;background:#1e4c49}
+.symbol[data-tone=fail]{background:#61354e;color:#ffb6c8}
+.symbol[data-tone=wait] svg{animation:rotate 1.5s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.symbol[data-tone=wait] svg{animation:none}}
+.symbol[data-tone=pix]{border-radius:14px;background:repeating-linear-gradient(135deg,#ede7ff 0 7px,#e0d7fb 7px 14px);color:#352a5c;font-size:13px;line-height:1.2;font-weight:bold;border:4px solid white}
+.stage footer{border-top:1px solid #ffffff24;padding-top:17px;color:#cbc5e6;font-size:14px}
+.stage footer b{color:white;font-size:18px}
+#actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#actions button{margin-top:16px;color:#34226a;font-size:13px;padding:9px 14px}
+#actions button+button{background:#383152;border-color:#655a88;color:white}
+.log{margin:20px 0 36px;padding-top:18px;padding-bottom:12px}
+.log .tag{background:var(--soft);color:var(--accent);padding:2px 9px;margin-left:5px;vertical-align:middle}
+#reset{border:0;color:var(--accent);font-size:13px;padding:8px}
+ol{padding:0;margin:12px 0 0;list-style:none;max-height:250px;overflow:auto}
+li{display:grid;grid-template-columns:75px 90px 1fr auto;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
+li .mono{color:var(--muted)}
+li .tag{font-size:12px}
+.log .tag[data-tone=ok]{background:#e4f6ef;color:#20664e}
+.log .tag[data-tone=fail]{background:#ffedf1;color:#95324f}
+#empty{padding:16px 0;color:var(--muted);font-size:14px}
+@media(max-width:760px){
+header .wrap{height:60px}.brand{font-size:17px}.badge{font-size:11px}
+.intro{padding:22px 0 18px}.intro p{font-size:14px}
+.grid{grid-template-columns:1fr;gap:14px}.box{padding:18px}
+.label{margin-top:14px}.primary{margin-top:15px}.stage{min-height:345px}
+.log{margin-top:14px}.log h2{font-size:16px}
+li{grid-template-columns:auto 1fr auto;gap:4px 10px}li span:nth-child(3){grid-row:2;grid-column:1/-1}
+.screen{padding:28px 0 16px}.symbol{width:72px;height:72px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>Fluxo Lab</div>
+<span class="badge">Teste local · Offline</span>
+</div></header>
+<main class="wrap">
+<div class="intro"><h1>Simulador de pagamentos</h1>
+<p>Escolha um cenário e acompanhe os eventos. Todos os valores são fictícios. Nenhuma cobrança será feita.</p></div>
+<div class="grid">
+<section class="box">
+<h2>Configurar teste</h2>
+<p class="label">Método simulado</p>
+<div class="tabs" role="group" aria-label="Método simulado">
+<button id="card" aria-pressed="true"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Cartão</button>
+<button id="pix" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6M7 12h10"/></svg>Pix</button>
+</div>
+<p class="label">Cenário</p>
+<div id="options" class="options" role="group" aria-label="Cenário"></div>
+<button id="run" class="primary"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M3 2l11 6-11 6Z"/></svg><span id="runText">Executar teste</span></button>
+</section>
+<section class="box stage" id="stage" aria-label="Resultado do teste">
+<div class="row"><span class="tag">SIMULAÇÃO</span><span class="mono" id="case"></span></div>
+<div class="screen">
+<div aria-hidden="true" id="symbol" class="symbol"></div>
+<div role="status" aria-live="polite"><h2 id="headline"></h2><p id="detail"></p></div>
+<div id="actions"></div>
+</div>
+<footer class="row"><span>Valor fictício</span><b>R$ 83,72</b></footer>
+</section>
+</div>
+<section class="box log">
+<div class="row"><h2>Eventos do teste <span class="tag" id="count">0</span></h2><button id="reset">Reiniciar tudo</button></div>
+<p id="empty">O histórico desta sessão aparece aqui e é apagado ao recarregar a página.</p>
+<ol id="events" aria-label="Eventos mais recentes primeiro"></ol>
+</section>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const scenarios={card:['Cartão recusado','Cartão aprovado','Tempo esgotado'],pix:['Confirmação manual','Confirmação automática','Expiração automática']};
+const paths={ready:'M3 12h4l3-8 4 16 3-8h4',wait:'M21 12a9 9 0 1 1-9-9',ok:'M4 12l5 5L20 6',fail:'M6 6l12 12M6 18L18 6'};
+let method='card',choice=0,serial=0,timer=null,running=false;
+function draw(tone,title,detail,actions=[]){
+ const icon=byId('symbol');
+ icon.dataset.tone=tone;
+ if(tone==='pix')icon.innerHTML='QR<br>INATIVO';
+ else icon.innerHTML='<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[tone]+'"/></svg>';
+ byId('headline').textContent=title;
+ byId('detail').textContent=detail;
+ byId('actions').replaceChildren();
+ for(const [name,callback] of actions){
+  const btn=document.createElement('button');btn.textContent=name;btn.onclick=callback;byId('actions').append(btn);
+ }
+}
+function eventRow(description,status,tone){
+ const row=document.createElement('li');
+ const values=[new Date().toLocaleTimeString('pt-BR'),byId('case').textContent,description,status];
+ values.forEach((value,index)=>{
+  const span=document.createElement('span');span.textContent=value;
+  span.className=['mono','mono','','tag'][index];span.dataset.tone=tone;row.append(span);
+ });
+ const list=byId('events');list.prepend(row);list.scrollTop=0;
+ byId('count').textContent=list.childElementCount;byId('empty').hidden=true;
+}
+function busy(value){
+ running=value;byId('run').disabled=value;
+ byId('runText').textContent=value?'Em execução…':'Executar teste';
+}
+function stop(){
+ clearTimeout(timer);timer=null;busy(false);
+}
+function selectCase(next,index){
+ if(running)eventRow('Cenário alterado','Interrompido','fail');
+ stop();method=next;choice=index;
+ for(const key of ['card','pix'])byId(key).setAttribute('aria-pressed',key===method);
+ const opts=byId('options');opts.replaceChildren();
+ scenarios[method].forEach((label,i)=>{
+  const btn=document.createElement('button');btn.textContent=label;
+  btn.setAttribute('aria-pressed',choice===i);
+  btn.onclick=()=>{if(i!==choice){selectCase(method,i);opts.children[i].focus()}};
+  opts.append(btn);
+ });
+ byId('case').textContent=method==='card'?'CARTÃO':'PIX';
+ draw('ready','Pronto para testar',method==='card'?'O cenário usa um cartão fictício, sem solicitar dados bancários.':'O teste usa um marcador visual sem código de pagamento.');
+}
+function finish(ok,title,detail,status){
+ stop();const tone=ok?'ok':'fail';
+ eventRow(title,status,tone);
+ const actions=[['Repetir teste',start]];
+ if(method==='card'&&!ok)actions.push(['Testar Pix',()=>{selectCase('pix',0);start()}]);
+ draw(tone,title,detail,actions);
+}
+function confirmPix(){finish(true,'Pix confirmado','A confirmação foi simulada localmente. Nenhum valor foi transferido.','Confirmado')}
+function expirePix(){finish(false,'Prazo do Pix encerrado','O teste terminou sem confirmação. Repita para iniciar outra contagem.','Expirado')}
+function start(){
+ if(running)return;
+ busy(true);serial++;
+ byId('case').textContent=(method==='card'?'CT':'PX')+'-'+String(serial).padStart(3,'0');
+ eventRow(scenarios[method][choice],'Iniciado','wait');
+ if(method==='card'){
+  draw('wait','Processando cartão','Aguardando a resposta simulada.');
+  timer=setTimeout(()=>{
+   if(choice===0)finish(false,'Cartão recusado','Recusa simulada. Repita o cenário ou teste o fluxo com Pix.','Recusado');
+   else if(choice===1)finish(true,'Cartão aprovado','Aprovação simulada. Nenhuma transação foi enviada.','Aprovado');
+   else finish(false,'Tempo esgotado','O emissor fictício não respondeu dentro do prazo.','Expirado');
+  },choice===2?3500:1400);
+ }else{
+  const deadline=Date.now()+[30000,3000,5000][choice];
+  draw('pix','Aguardando Pix','',choice===0?[['Simular confirmação',confirmPix],['Expirar agora',expirePix]]:[]);
+  eventRow('Marcador de QR inativo exibido','Pendente','wait');
+  function tick(){
+   const left=Math.ceil((deadline-Date.now())/1000);
+   if(left<=0){if(choice===1)confirmPix();else expirePix();return}
+   byId('detail').textContent=(choice===1?'Confirmação automática em ':'Expiração em ')+left+' s. O marcador não pode ser escaneado.';
+   timer=setTimeout(tick,200);
+  }
+  tick();
+ }
+ if(window.matchMedia('(max-width:760px)').matches)byId('stage').scrollIntoView({block:'nearest'});
+}
+for(const key of ['card','pix'])byId(key).onclick=()=>{if(method!==key)selectCase(key,0)};
+byId('run').onclick=start;
+byId('reset').onclick=()=>{
+ stop();serial=0;byId('events').replaceChildren();byId('count').textContent=0;byId('empty').hidden=false;selectCase('card',0);
+};
+selectCase('card',0);
+</script>
+</body>
+</html>
